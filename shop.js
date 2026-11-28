@@ -24,12 +24,11 @@ const hanger = `<svg class="hanger" viewBox="0 0 120 110" aria-hidden="true">
         stroke="#292a2a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
 </svg>`;
 let cat='Clothing',list=collection(cat),pos=0,target=0,velocity=0,chosen=0,focusDepth=0,drag=null,raf=0,last=0,angle=0;
-let mode='',size='',quantity=1,tour=0,transition=0,roomSequence=0,suppressClick=0,cart=[],galleryIndex=-1,activePhoto='';
+let mode='',size='',quantity=1,transition=0,roomSequence=0,suppressClick=0,cart=[],galleryIndex=-1,activePhoto='';
 try{let saved=JSON.parse(localStorage.getItem('tnf-demo-bag-v1')||'[]');cart=saved.filter(x=>byId.has(x.id)&&Number.isInteger(x.qty)&&x.qty>0&&byId.get(x.id).sizeOptions.some(s=>s.size===x.size));}catch{}
 const current = ()=>list[chosen];
 const pad = n=>String(n).padStart(2,'0');
 const pitch = ()=>narrow.matches? Math.min(innerWidth*.46,innerHeight*.4) : Math.min(innerWidth*.158,innerHeight*.31);
-function stopTour(){clearInterval(tour);tour=0;$('#auto').textContent='▷';$('#auto').setAttribute('aria-label','Iniciar passeio automático');}
 function saveCart(){try{localStorage.setItem('tnf-demo-bag-v1',JSON.stringify(cart))}catch{}$('#count').textContent=cart.reduce((a,b)=>a+b.qty,0);}
 function label(){
  const p=current(), isStore=cat==='Store';
@@ -37,7 +36,7 @@ function label(){
  $('#sub').textContent=isStore?'Escolha um ambiente':p.color+'  ·  '+money(p.priceBRL);
  $('#index').textContent=isStore?'':pad(chosen+1)+' / '+pad(list.length);
  $('.ticks').innerHTML=isStore?'':list.map((_,i)=>'<i class="'+(chosen===i?'active':'')+'"></i>').join('');
- $('.steppers').classList.toggle('hide',isStore);$('#auto').classList.toggle('hide',isStore);
+ $('.steppers').classList.toggle('hide',isStore);
  $('#inspect').disabled=isStore;
  stage.querySelectorAll('[data-item]').forEach((el,i)=>el.setAttribute('aria-current',String(i===chosen)));
 }
@@ -73,13 +72,11 @@ function tick(time){
  if(Math.abs(pos-target)>.0003||Math.abs(velocity)>.01||Math.abs(goal-focusDepth)>.0005||Math.abs(angle)>.02||drag)wake();
 }
 function select(i,open=false){
- if(cat==='Store')return;stopTourIfManual();
+ if(cat==='Store')return;
  if(cat==='Clothing'){target=pos+mod(i-pos+list.length/2,list.length)-list.length/2;wake()}
  else{chosen=mod(i,list.length);label()}
  if(open||mode==='detail'){chosen=mod(i,list.length);label();detail()}
 }
-let tourStep=false;
-function stopTourIfManual(){if(!tourStep)stopTour()}
 function step(dir){select(Math.round(cat==='Clothing'?target:chosen)+dir)}
 function mount(c){
  cat=c;list=collection(c);pos=target=velocity=chosen=angle=focusDepth=0;document.body.dataset.cat=c;
@@ -93,7 +90,7 @@ function mount(c){
  label();draw();
 }
 async function room(c){
- if(c===cat&&!transition)return;stopTour();closePanel();const token=++roomSequence;transition=token;clearTimeout(wheelTimer);drag=null;stage.classList.remove('drag');
+ if(c===cat&&!transition)return;closePanel();const token=++roomSequence;transition=token;clearTimeout(wheelTimer);drag=null;stage.classList.remove('drag');
  const node=$('#room'),dir=categories.indexOf(c)>=categories.indexOf(cat)?1:-1;
  const {transform,opacity}=getComputedStyle(node);
  node.getAnimations().forEach(a=>a.cancel());const ms=reduced.matches?0:260;
@@ -104,7 +101,7 @@ async function room(c){
  await enter.finished.catch(()=>{});if(token===transition){enter.cancel();transition=0}
 }
 stage.addEventListener('pointerdown',e=>{
- if(cat!=='Clothing'||transition||mode||e.button!==0)return;stopTour();drag={id:e.pointerId,start:e.clientX,x:e.clientX,time:e.timeStamp,speed:0,moved:false};target=pos;velocity=0;
+ if(cat!=='Clothing'||transition||mode||e.button!==0)return;drag={id:e.pointerId,start:e.clientX,x:e.clientX,time:e.timeStamp,speed:0,moved:false};target=pos;velocity=0;
 });
 stage.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.id)return;
@@ -128,10 +125,10 @@ stage.addEventListener('click',e=>{
 let wheelTimer;
 stage.addEventListener('wheel',e=>{
  if(cat!=='Clothing'||transition||mode||(!e.shiftKey&&Math.abs(e.deltaX)<Math.abs(e.deltaY)))return;
- e.preventDefault();stopTour();const delta=(e.deltaX||e.deltaY)*(e.deltaMode===1?16:1);pos+=delta/pitch();target=pos;wake();clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{target=Math.round(pos);wake()},100);
+ e.preventDefault();const delta=(e.deltaX||e.deltaY)*(e.deltaMode===1?16:1);pos+=delta/pitch();target=pos;wake();clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>{target=Math.round(pos);wake()},100);
 },{passive:false});
 function show(modeName,title){
- stopTour();mode=modeName;panel.className=modeName;panel.setAttribute('aria-label',title);
+ mode=modeName;panel.className=modeName;panel.setAttribute('aria-label',title);
  if(!panel.open){panel.showModal();}document.body.classList.toggle('detail-open',mode==='detail');wake()
 }
 const closeButton='<button class="close" data-act="close" aria-label="Fechar">×</button>';
@@ -174,10 +171,8 @@ article.addEventListener('click',e=>{
 });
 $('nav').innerHTML=categories.map(c=>'<button>'+c+'</button>').join('');$('nav').onclick=e=>{if(e.target.tagName==='BUTTON')room(e.target.textContent)};
 $('#home').onclick=()=>room('Store');$('#bag').onclick=renderCart;$('#inspect').onclick=detail;$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-$('#auto').onclick=()=>{if(tour){stopTour();return}if(reduced.matches)return;$('#auto').textContent='Ⅱ';$('#auto').setAttribute('aria-label','Pausar passeio automático');tour=setInterval(()=>{if(!document.hidden&&!mode){tourStep=true;step(1);tourStep=false}},3200)};
-$('#info').onclick=()=>{show('info','Sobre o projeto');article.innerHTML='<div class="panelhead"><small>Virtual Store</small>'+closeButton+'</div><h2>Sobre o showroom</h2><p class="note">Arraste as jaquetas ou use as setas. Selecione a peça central para ver tamanhos, fotos e detalhes.</p><p class="note">Projeto conceitual não oficial — Desenvolvido pela <a href="https://mglgrowth.eu/" target="_blank" rel="noopener">MGL Growth</a>.</p><p class="note">A sacola é salva neste navegador. Preços e disponibilidade correspondem à consulta de 27/11/2026.</p>'};
 window.addEventListener('keydown',e=>{if((mode&&mode!=='detail')||cat==='Store'||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}});
-window.addEventListener('resize',draw);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTour()});
-function motionPref(){stopTour();$('#auto').disabled=reduced.matches;wake()}
+window.addEventListener('resize',draw);
+function motionPref(){wake()}
 reduced.addEventListener('change',motionPref);mount('Clothing');saveCart();motionPref();
 if(!reduced.matches)$('#room').animate([{transform:'scale(.95) translateY(2%)',opacity:.2},{transform:'none',opacity:1}],{duration:820,easing:'cubic-bezier(.16,.7,.25,1)'});

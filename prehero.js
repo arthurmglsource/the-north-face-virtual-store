@@ -14,7 +14,6 @@
   intro.setAttribute('aria-label', 'Introdução The North Face');
   intro.innerHTML = `
     <img class="prehero__logo" src="assets/tnf.png" alt="">
-    <button type="button" autofocus>Saltar introdução</button>
   `;
 
   const listeners = new AbortController();
@@ -31,7 +30,6 @@
     }
   }
 
-  intro.querySelector('button').addEventListener('click', finish, options);
   intro.addEventListener('cancel', event => {
     event.preventDefault();
     finish();
