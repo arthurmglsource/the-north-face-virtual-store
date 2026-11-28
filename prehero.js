@@ -1,13 +1,6 @@
 (() => {
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
-  const storageKey = 'tnf-prehero-seen';
   if (preference.matches || !HTMLDialogElement.prototype.showModal) return;
-  try {
-    if (sessionStorage.getItem(storageKey)) return;
-    sessionStorage.setItem(storageKey, '1');
-  } catch {
-    // The intro remains dismissible when browser storage is unavailable.
-  }
 
   const intro = document.createElement('dialog');
   intro.className = 'prehero';
